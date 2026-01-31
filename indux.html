@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Praveen Printing Shop</title>
+<link rel="icon" type="img" href="360_F_358323766_CH1qgXn8Q76DNToCE7NE3Zfh6alRfIgi.jpg">
+<!-- Libraries -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#f5f7fa; --card:#fff; --accent:#0b74ff; --accent2:#00a3ff;
+  --success:#16a34a; --danger:#ef4444; --muted:#6b7280;
+  --radius:12px; --gap:14px; --font:Inter, Poppins, Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);padding:20px;color:#111;}
+h1{margin-bottom:20px;text-align:center;color:var(--accent);}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:20px;box-shadow:0 8px 30px rgba(11,20,60,0.06);}
+.row{display:flex;gap:var(--gap);flex-wrap:wrap;}
+.col{flex:1;min-width:200px;}
+label{font-size:13px;color:var(--muted);margin-bottom:6px;display:block;}
+input,select,button{width:100%;padding:8px;border-radius:8px;border:1px solid #e6e9ef;font-size:14px;}
+button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0;}
+button.success{background:linear-gradient(90deg,var(--success),#4ade80);color:#fff;border:0;}
+button.danger{background:linear-gradient(90deg,var(--danger),#fb7185);color:#fff;border:0;}
+button.ghost{background:#fff;border:1px solid #e6e9ef;}
+.table-wrap{overflow:auto;border-radius:10px;box-shadow:0 6px 18px rgba(10,15,30,0.04);}
+table{width:100%;border-collapse:collapse;background:#fff;}
+th,td{padding:10px;border-bottom:1px solid #eef2f7;font-size:13px;text-align:left;}
+th{background:var(--accent);color:#fff;position:sticky;top:0;}
+td.right{text-align:right;}
+canvas{background:#fff;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(10,15,30,0.04);}
+.small{font-size:12px;color:var(--muted);}
+.actions{display:flex;gap:10px;flex-wrap:wrap;}
+@media(max-width:880px){.row{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<h1>Praveen Printing Shop — Smart Billing & Insights</h1>
+
+<!-- Config -->
+<div class="card" id="configCard">
+  <h2 style="color:var(--accent);font-size:18px;margin-bottom:10px;">Cost & Rate Configuration</h2>
+  <div class="row">
+    <div class="col"><label>Ink Price — Black</label><input id="inkBlack" type="number" step="0.01" value="0.2"></div>
+    <div class="col"><label>Ink Price — Colour</label><input id="inkColour" type="number" step="0.01" value="0.6"></div>
+    <div class="col"><label>Paper Cost</label><input id="paperCost" type="number" step="0.01" value="0.5"></div>
+    <div class="col"><label>Binding Investment — Soft</label><input id="bindSoftInv" type="number" step="0.01" value="10"></div>
+    <div class="col"><label>Binding Investment — Spiral</label><input id="bindSpiralInv" type="number" step="0.01" value="15"></div>
+  </div>
+  <div class="row" style="margin-top:12px;">
+    <div class="col"><label>Colour Rate — Single</label><input id="colSingle" type="number" step="0.01" value="5"></div>
+    <div class="col"><label>Colour Rate — Double</label><input id="colDouble" type="number" step="0.01" value="10"></div>
+    <div class="col"><label>Black Rate — Single</label><input id="blkSingle" type="number" step="0.01" value="3"></div>
+    <div class="col"><label>Black Rate — Double</label><input id="blkDouble" type="number" step="0.01" value="6"></div>
+    <div class="col"><label>Binding — Customer Soft</label><input id="bindSoftCus" type="number" step="0.01" value="40"></div>
+    <div class="col"><label>Binding — Customer Spiral</label><input id="bindSpiralCus" type="number" step="0.01" value="30"></div>
+  </div>
+  <div class="actions" style="margin-top:10px;">
+    <button id="saveConfigBtn" class="primary">Save Config</button>
+    <button id="resetDefaultBtn" class="ghost">Reset Defaults</button>
+  </div>
+</div>
+
+<!-- Add Bill -->
+<div class="card" id="addBillCard">
+  <h2 style="color:var(--accent);font-size:18px;margin-bottom:10px;">Add / Edit Bill</h2>
+  <div class="row">
+    <div class="col"><label>Customer Name</label><input id="custName" type="text" placeholder="Raj / Priya"></div>
+    <div class="col"><label>Date</label><input id="billDate" type="date"></div>
+    <div class="col"><label>Print Type</label>
+      <select id="printType">
+        <option value="">Select</option>
+        <option value="colour">Colour</option>
+        <option value="black">Black</option>
+        <option value="both">Both</option>
+      </select>
+    </div>
+    <div class="col"><label>Colour Side</label><select id="colourSide"><option value="single">Single</option><option value="double">Double</option></select></div>
+    <div class="col"><label>Colour Count</label><input id="colourCount" type="number" min="0" value="0"></div>
+    <div class="col"><label>Colour Copies</label><input id="colourCopies" type="number" min="1" value="1"></div>
+    <div class="col"><label>Black Side</label><select id="blackSide"><option value="single">Single</option><option value="double">Double</option></select></div>
+    <div class="col"><label>Black Count</label><input id="blackCount" type="number" min="0" value="0"></div>
+    <div class="col"><label>Black Copies</label><input id="blackCopies" type="number" min="1" value="1"></div>
+    <div class="col"><label>Binding Type</label><select id="bindingType"><option value="">None</option><option value="soft">Soft</option><option value="spiral">Spiral</option></select></div>
+    <div class="col"><label>Additional ₹</label><input id="additionalAmt" type="number" step="0.01" value="0"></div>
+    <div class="col"><label>Balance ₹</label><input id="balanceAmt" type="number" step="0.01" value="0"></div>
+    <div class="col"><label>Payment Mode</label><select id="paymentMode"><option value="Cash">Cash</option><option value="GPay">GPay</option><option value="Other">Other</option></select></div>
+    <div class="col"><label class="small">Preview Total</label><div id="previewBox" style="padding:8px;font-weight:700;background:#fbfcff;border:1px solid #eef2f7;border-radius:8px;">₹0.00</div></div>
+  </div>
+  <div class="actions" style="margin-top:10px;">
+    <button id="calcBtn" class="ghost">Preview</button>
+    <button id="saveBillBtn" class="success">Save Bill</button>
+    <button id="clearBtn" class="danger">Clear</button>
+  </div>
+</div>
+
+<!-- Bills Table -->
+<div class="card">
+  <h2 style="color:var(--accent);font-size:18px;margin-bottom:10px;">Bills</h2>
+  <div class="table-wrap">
+    <table id="billsTable">
+      <thead>
+        <tr>
+          <th>Date</th><th>Customer</th><th>Payment</th><th>Details</th><th>Total</th><th>Investment</th><th>Profit</th><th>Balance</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="actions" style="margin-top:10px;">
+    <button id="exportExcel" class="primary">Export Excel</button>
+    <button id="exportCSV" class="ghost">Export CSV</button>
+    <button id="downloadWeekly" class="ghost">Export This Week</button>
+    <button id="clearAll" class="danger">Clear All</button>
+  </div>
+</div>
+
+<!-- Insights -->
+<div class="card">
+  <h2 style="color:var(--accent);font-size:18px;margin-bottom:10px;">Weekly Insights</h2>
+  <div class="row">
+    <div class="col" style="flex:1.5;">
+      <canvas id="profitChart" height="150"></canvas>
+    </div>
+    <div class="col" style="flex:1.5;">
+      <canvas id="paymentChart" height="150"></canvas>
+    </div>
+    <div class="col" style="flex:1;">
+      <canvas id="printTypeChart" height="150"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG_KEY='ppscfg_v2', BILLS_KEY='ppsbills_v2', todayISO=()=>new Date().toISOString().slice(0,10);
+const DEFAULT_CFG={inkBlack:0.2,inkColour:0.6,paperCost:0.5,bindSoftInv:10,bindSpiralInv:15,colSingle:5,colDouble:10,blkSingle:3,blkDouble:6,bindSoftCus:40,bindSpiralCus:30};
+
+function $(id){return document.getElementById(id)}
+function toNum(v){return Number(v||0)}
+function fmt(v){return Number(v||0).toFixed(2)}
+
+/* Config */
+function loadConfig(){const raw=localStorage.getItem(CFG_KEY);const cfg=raw?JSON.parse(raw):DEFAULT_CFG;Object.keys(DEFAULT_CFG).forEach(k=>{if($(k)) $(k).value=cfg[k];});return cfg;}
+function saveConfig(){const cfg={};Object.keys(DEFAULT_CFG).forEach(k=>{cfg[k]=toNum($(k).value);});localStorage.setItem(CFG_KEY,JSON.stringify(cfg));alert('Configuration saved');renderAll();}
+$('saveConfigBtn').addEventListener('click',saveConfig);
+$('resetDefaultBtn').addEventListener('click',()=>{Object.keys(DEFAULT_CFG).forEach(k=>{if($(k)) $(k).value=DEFAULT_CFG[k];});saveConfig();});
+
+/* Bills storage */
+let BILLS=JSON.parse(localStorage.getItem(BILLS_KEY)||'[]');
+function persistBills(){localStorage.setItem(BILLS_KEY,JSON.stringify(BILLS));}
+
+/* Form setup */
+if(!$('billDate').value) $('billDate').value=todayISO();
+$('printType').addEventListener('change',onPrintTypeChange);
+$('calcBtn').addEventListener('click',()=>{const p=computePreview();showPreview(p)});
+$('clearBtn').addEventListener('click',clearForm);
+$('saveBillBtn').addEventListener('click',onSaveBill);
+onPrintTypeChange();
+
+/* Enable/Disable fields */
+function onPrintTypeChange(){
+  const t=$('printType').value;
+  $('colourCount').disabled=!(t==='colour'||t==='both');
+  $('colourCopies').disabled=$('colourCount').disabled;
+  $('colourSide').disabled=$('colourCount').disabled;
+  $('blackCount').disabled=!(t==='black'||t==='both');
+  $('blackCopies').disabled=$('blackCount').disabled;
+  $('blackSide').disabled=$('blackCount').disabled;
+}
+
+/* Compute Preview */
+function computePreview(){
+  const cfg=loadConfig(); const t=$('printType').value;
+  const cSide=$('colourSide').value,bSide=$('blackSide').value;
+  const cCount=toNum($('colourCount').value),cCopies=toNum($('colourCopies').value)||1;
+  const bCount=toNum($('blackCount').value),bCopies=toNum($('blackCopies').value)||1;
+  const binding=$('bindingType').value,additional=toNum($('additionalAmt').value),balance=toNum($('balanceAmt').value);
+  let total=0,invest=0;
+  if(t==='colour'||t==='both'){const rate=(cSide==='single')?cfg.colSingle:cfg.colDouble; total+=rate*cCount*cCopies; invest+=(cfg.inkColour+cfg.paperCost)*cCount*cCopies;}
+  if(t==='black'||t==='both'){const rate=(bSide==='single')?cfg.blkSingle:cfg.blkDouble; total+=rate*bCount*bCopies; invest+=(cfg.inkBlack+cfg.paperCost)*bCount*bCopies;}
+  if(binding==='soft'){total+=cfg.bindSoftCus;invest+=cfg.bindSoftInv;}
+  if(binding==='spiral'){total+=cfg.bindSpiralCus;invest+=cfg.bindSpiralInv;}
+  total+=additional+balance;
+  const profit=total-invest;
+  return {total:Number(total),invest:Number(invest),profit:Number(profit)};
+}
+function showPreview(p){$('previewBox').textContent=`₹ ${fmt(p.total)} (Invest: ₹ ${fmt(p.invest)} | Profit: ₹ ${fmt(p.profit)})`;}
+
+/* Add/Edit Bill */
+let editingId=null;
+function onSaveBill(){
+  const p=computePreview();
+  const bill={id:editingId||Date.now().toString(),date:$('billDate').value||todayISO(),customer:$('custName').value||'Unknown',type:$('printType').value,
+              colour:{side:$('colourSide').value,count:toNum($('colourCount').value),copies:toNum($('colourCopies').value)},
+              black:{side:$('blackSide').value,count:toNum($('blackCount').value),copies:toNum($('blackCopies').value)},
+              binding:$('bindingType').value,additional:toNum($('additionalAmt').value),balance:toNum($('balanceAmt').value),
+              total:p.total,invest:p.invest,profit:p.profit,paymentMode:$('paymentMode').value};
+  if(editingId){BILLS=BILLS.map(b=>b.id===editingId?bill:b);editingId=null;$('saveBillBtn').textContent='Save Bill';} else BILLS.push(bill);
+  persistBills(); renderBillsTable();updateInsights(); clearForm();
+}
+function clearForm(){
+  editingId=null;$('custName').value='';$('billDate').value=todayISO();$('printType').value='';$('colourSide').value='single';$('colourCount').value=0;
+  $('colourCopies').value=1;$('blackSide').value='single';$('blackCount').value=0;$('blackCopies').value=1;$('bindingType').value='';
+  $('additionalAmt').value=0;$('balanceAmt').value=0;$('paymentMode').value='Cash';$('previewBox').textContent='₹0.00';onPrintTypeChange();$('saveBillBtn').textContent='Save Bill';
+}
+
+/* Render Table */
+function renderBillsTable(){
+  const tbody=document.querySelector('#billsTable tbody');tbody.innerHTML='';
+  BILLS.slice().reverse().forEach(b=>{
+    const tr=document.createElement('tr');const details=[];
+    if(b.type==='colour'||b.type==='both') details.push(`Colour ${b.colour.count}×${b.colour.copies} (${b.colour.side})`);
+    if(b.type==='black'||b.type==='both') details.push(`Black ${b.black.count}×${b.black.copies} (${b.black.side})`);
+    if(b.binding) details.push(`Binding: ${b.binding}`);
+    if(b.additional) details.push(`Additional: ₹${fmt(b.additional)}`);
+    tr.innerHTML=`<td>${b.date}</td><td>${b.customer}</td><td>${b.paymentMode}</td><td>${details.join('<br>')}</td>
+                  <td>₹${fmt(b.total)}</td><td>₹${fmt(b.invest)}</td><td>₹${fmt(b.profit)}</td><td>₹${fmt(b.balance)}</td>
+                  <td><button onclick="editBill('${b.id}')">Edit</button> <button onclick="deleteBill('${b.id}')">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function editBill(id){const b=BILLS.find(x=>x.id===id);if(!b)return;editingId=id;$('custName').value=b.customer;$('billDate').value=b.date;$('printType').value=b.type;
+$('colourSide').value=b.colour.side;$('colourCount').value=b.colour.count;$('colourCopies').value=b.colour.copies;$('blackSide').value=b.black.side;
+$('blackCount').value=b.black.count;$('blackCopies').value=b.black.copies;$('bindingType').value=b.binding;$('additionalAmt').value=b.additional;
+$('balanceAmt').value=b.balance;$('paymentMode').value=b.paymentMode;onPrintTypeChange();$('saveBillBtn').textContent='Update Bill';}
+function deleteBill(id){if(confirm('Delete this bill?')){BILLS=BILLS.filter(x=>x.id!==id);persistBills();renderBillsTable();updateInsights();}}
+
+/* Export */
+$('exportExcel').addEventListener('click',()=>exportExcel());
+$('exportCSV').addEventListener('click',()=>exportCSV());
+$('clearAll').addEventListener('click',()=>{if(confirm('Clear all bills?')){BILLS=[];persistBills();renderBillsTable();updateInsights();}});
+function exportExcel(){if(!BILLS.length)return alert('No bills');const ws=XLSX.utils.json_to_sheet(BILLS);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bills');XLSX.writeFile(wb,'bills.xlsx');}
+function exportCSV(){if(!BILLS.length)return alert('No bills');let csv='Date,Customer,Payment,Total,Investment,Profit,Balance,Type,ColourCount,ColourCopies,ColourSide,BlackCount,BlackCopies,BlackSide,Binding,Additional\n';
+BILLS.forEach(b=>{csv+=[b.date,b.customer,b.paymentMode,fmt(b.total),fmt(b.invest),fmt(b.profit),fmt(b.balance),b.type,b.colour.count,b.colour.copies,b.colour.side,b.black.count,b.black.copies,b.black.side,b.binding,b.additional].join(',')+'\n';});
+const blob=new Blob([csv],{type:'text/csv'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='bills.csv';link.click();}
+$('downloadWeekly').addEventListener('click',downloadWeekly);
+function downloadWeekly(){const today=new Date();const weekStart=new Date(today.setDate(today.getDate()-today.getDay()));const weekly=BILLS.filter(b=>new Date(b.date)>=weekStart);
+if(!weekly.length) return alert('No bills this week');let csv='Date,Customer,Payment,Total,Investment,Profit,Balance\n';
+weekly.forEach(b=>{csv+=[b.date,b.customer,b.paymentMode,fmt(b.total),fmt(b.invest),fmt(b.profit),fmt(b.balance)].join(',')+'\n';});
+const blob=new Blob([csv],{type:'text/csv'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='weekly_bills.csv';link.click();}
+
+/* Insights Charts */
+let profitChart=null,paymentChart=null,printTypeChart=null;
+function updateInsights(){
+  const today=new Date();const weekStart=new Date(today.setDate(today.getDate()-today.getDay()));
+  const weekly=BILLS.filter(b=>new Date(b.date)>=weekStart);
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const profitData=[0,0,0,0,0,0,0];const investData=[0,0,0,0,0,0,0];const paymentCount={Cash:0,GPay:0,Other:0};const printCount={colour:0,black:0,both:0};
+  weekly.forEach(b=>{const d=new Date(b.date).getDay();profitData[d]+=b.profit;investData[d]+=b.invest;paymentCount[b.paymentMode]=(paymentCount[b.paymentMode]||0)+1;printCount[b.type]=(printCount[b.type]||0)+1;});
+  // Profit vs Investment
+  if(profitChart) profitChart.destroy();
+  const ctx1=$('profitChart').getContext('2d');
+  profitChart=new Chart(ctx1,{type:'bar',data:{labels:days,datasets:[{label:'Profit',data:profitData,backgroundColor:'#16a34a'},{label:'Investment',data:investData,backgroundColor:'#0b74ff'}]},options:{responsive:true,plugins:{legend:{position:'top'}}}});
+  // Payment Mode
+  if(paymentChart) paymentChart.destroy();
+  const ctx2=$('paymentChart').getContext('2d');
+  paymentChart=new Chart(ctx2,{type:'pie',data:{labels:Object.keys(paymentCount),datasets:[{data:Object.values(paymentCount),backgroundColor:['#0b74ff','#00a3ff','#ef4444']}]},options:{responsive:true}});
+  // Print Type
+  if(printTypeChart) printTypeChart.destroy();
+  const ctx3=$('printTypeChart').getContext('2d');
+  printTypeChart=new Chart(ctx3,{type:'doughnut',data:{labels:Object.keys(printCount),datasets:[{data:Object.values(printCount),backgroundColor:['#0b74ff','#6b7280','#16a34a']}]},options:{responsive:true}});
+}
+
+/* Initialize */
+function renderAll(){renderBillsTable();updateInsights();}
+renderAll();
+</script>
+
+</body>
+</html>
